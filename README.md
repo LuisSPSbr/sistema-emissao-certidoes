@@ -113,4 +113,4 @@ A aplicação estará disponível em `http://localhost:5173`.
 
 ## Contexto Acadêmico
 
-Projeto desenvolvido como Trabalho de Conclusão de Curso (TCC) no curso de Tecnologia em Análise e Desenvolvimento de Sistemas (2026).
+Projeto desenvolvido como Projeto Enpreendedor no curso de Tecnologia em Análise e Desenvolvimento de Sistemas (2026).
