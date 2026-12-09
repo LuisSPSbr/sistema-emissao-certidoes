@@ -1,0 +1,162 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Prefeitura {
+  id              Int        @id @default(autoincrement())
+  nome            String     @db.VarChar(255)
+  cnpj            String     @db.VarChar(20)
+  telefone        String?    @db.VarChar(20)
+  endereco        String?    @db.VarChar(255)
+  logotipo        String?    @db.VarChar(500)
+  
+  certidoes       Certidao[]
+}
+
+model Servidor {
+  id        Int       @id @default(autoincrement())
+  nome      String    @db.VarChar(255)
+  cpf       String    @unique @db.VarChar(20)
+  telefone  String?   @db.VarChar(20)
+  endereco  String?   @db.VarChar(255)
+  email     String?   @db.VarChar(255)
+  matricula Int       @unique
+  cargo     String?   @db.VarChar(100)
+  setor     String?   @db.VarChar(255)
+  
+  usuario   Usuario?  
+}
+
+model Usuario {
+  id                Int        @id @default(autoincrement())
+  login             String     @unique @db.VarChar(255)
+  senha             String     @db.VarChar(255)
+  perfil            String     @db.VarChar(255)
+  status            Boolean    @default(true)
+  
+  token_recuperacao String?    @db.VarChar(255)
+  token_expiracao   DateTime?
+  
+  servidorId        Int        @unique
+  servidor          Servidor   @relation(fields: [servidorId], references: [id])
+  
+  certidoes         Certidao[]
+}
+
+model Requerimento {
+  id           Int        @id @default(autoincrement())
+  numero       String     @db.VarChar(50)
+  descricao    String?    @db.Text
+  data_criacao DateTime   @default(now())
+  
+  requerenteId Int
+  requerente   Requerente @relation(fields: [requerenteId], references: [id])
+  
+  certidoes    Certidao[]
+}
+
+model Requerente {
+  id             Int        @id @default(autoincrement())
+  nome           String     @db.VarChar(255)
+  cpf_cnpj       String     @unique @db.VarChar(20)
+  dataNascimento DateTime?
+  tipoRequerente String     @db.Char(1) 
+  telefone       String?    @db.VarChar(20)
+  email          String?    @db.VarChar(255)
+  endereco       String?    @db.VarChar(255)
+  status         Boolean    @default(true)
+  
+  certidoes      Certidao[]
+  requerimentos  Requerimento[]
+}
+
+model Modelo {
+  id         Int        @id @default(autoincrement())
+  nomemodelo String     @db.VarChar(255)
+  setor      String?    @db.VarChar(150)
+  conteudo   String     @db.Text
+  versao     Int        @default(1) 
+  status     Boolean    @default(true)
+  
+  certidoes  Certidao[]
+}
+
+model Responsavel_tecnico {
+  id       Int        @id @default(autoincrement())
+  nome     String     @db.VarChar(255)
+  cpf      String     @unique @db.VarChar(20)
+  registro String     @db.VarChar(50)
+  tipo     String     @db.VarChar(100)
+  email    String?    @db.VarChar(255)
+  status   Boolean    @default(true)
+
+  certidoes Certidao[]
+}
+
+model Mandato {
+  id             Int        @id @default(autoincrement())
+  nomeAutoridade String     @db.VarChar(255)
+  cargo          String     @db.VarChar(20)
+  dataInicio     DateTime   @db.Date
+  dataFim        DateTime?  @db.Date
+  status         Boolean    @default(true)
+  
+  certidoes      Certidao[]
+  exercicios     ExercicioAutoridade[] 
+}
+
+model ExercicioAutoridade {
+  id             Int        @id @default(autoincrement())
+  nomeAutoridade String     @db.VarChar(255)
+  cargo          String     @db.VarChar(50)
+  dataInicio     DateTime   @db.Date
+  dataFim        DateTime?  @db.Date
+  
+  mandatoId      Int
+  mandato        Mandato    @relation(fields: [mandatoId], references: [id])
+  
+  certidoes      Certidao[]
+}
+
+model Certidao {
+  id                   Int       @id @default(autoincrement())
+  numeroCertidao       String    @unique @db.VarChar(100)
+  dataEmissao          DateTime  @default(now())
+  observacao           String?   @db.VarChar(500)
+  autoridade           String    @db.VarChar(255) 
+  dados                Json      
+  codigo_autenticidade String    @unique @db.VarChar(100)
+  caminhoArquivoPdf    String?   @db.VarChar(500) 
+  statusDocumento      String    @default("EMITIDO") @db.VarChar(50) 
+
+  usuarioId            Int
+  usuario              Usuario    @relation(fields: [usuarioId], references: [id])
+  
+  requerenteId         Int
+  requerente           Requerente @relation(fields: [requerenteId], references: [id])
+  
+  requerimentoId       Int
+  requerimento         Requerimento @relation(fields: [requerimentoId], references: [id])
+  
+  modeloId             Int
+  modelo               Modelo     @relation(fields: [modeloId], references: [id])
+  
+  responsavelId        Int?       
+  responsavel          Responsavel_tecnico? @relation(fields: [responsavelId], references: [id])
+  
+  prefeituraId         Int
+  prefeitura           Prefeitura @relation(fields: [prefeituraId], references: [id])
+  
+  mandatoId            Int
+  mandato              Mandato    @relation(fields: [mandatoId], references: [id])
+
+  exercicioId          Int?       
+  exercicio            ExercicioAutoridade? @relation(fields: [exercicioId], references: [id])
+}

@@ -1,0 +1,17 @@
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html, body {
+  width: 100%;
+  min-height: 100vh;
+  background-color: #f8fafc; /* Mantém o fundo claro da área de conteúdo */
+}
+
+#root {
+  width: 100%;
+  min-height: 100vh;
+  /* Remova max-width e padding que vieram de fábrica no Vite */
+}
