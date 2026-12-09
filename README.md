@@ -1,6 +1,6 @@
 # Sistema Municipal de Emissão de Certidões
 
-Sistema web desenvolvido como Trabalho de Conclusão de Curso (TCC) em Análise e Desenvolvimento de Sistemas (ADS) para digitalizar, padronizar e conferir rastreabilidade ao fluxo de emissão, gestão e validação pública de certidões municipais.
+Sistema web desenvolvido como Projeto Empreendedor em Análise e Desenvolvimento de Sistemas (ADS) para digitalizar, padronizar e conferir rastreabilidade ao fluxo de emissão, gestão e validação pública de certidões municipais.
 
 ## Funcionalidades Principais
 
