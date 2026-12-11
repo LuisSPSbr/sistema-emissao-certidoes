@@ -1,12 +1,14 @@
 import { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Lock } from 'lucide-react';
+import { Lock, Check, X, Eye, EyeOff } from 'lucide-react';
 import api from '../services/api';
 import BrasaoPrefeitura from '../components/BrasaoPrefeitura';
 
 export default function RedefinirSenha() {
   const [senha, setSenha] = useState('');
   const [repetirSenha, setRepetirSenha] = useState('');
+  const [mostrarSenha, setMostrarSenha] = useState(false);
+  const [mostrarRepetir, setMostrarRepetir] = useState(false);
   const [mensagem, setMensagem] = useState({ tipo: '', texto: '' });
   const [carregando, setCarregando] = useState(false);
 
@@ -14,12 +16,26 @@ export default function RedefinirSenha() {
   const [searchParams] = useSearchParams();
   const token = searchParams.get('token');
 
+  const requisitosSenha = [
+    { texto: 'Mínimo de 8 caracteres', valido: senha.length >= 8 },
+    { texto: 'Pelo menos uma letra maiúscula', valido: /[A-Z]/.test(senha) },
+    { texto: 'Pelo menos uma letra minúscula', valido: /[a-z]/.test(senha) },
+    { texto: 'Pelo menos um número', valido: /\d/.test(senha) }
+  ];
+
+  const senhaValida = requisitosSenha.every((req) => req.valido);
+
   const handleSalvarSenha = async (e) => {
     e.preventDefault();
     setMensagem({ tipo: '', texto: '' });
 
     if (!token) {
       setMensagem({ tipo: 'erro', texto: 'Token de recuperação inválido ou ausente.' });
+      return;
+    }
+
+    if (!senhaValida) {
+      setMensagem({ tipo: 'erro', texto: 'A senha não atende a todos os requisitos mínimos de segurança.' });
       return;
     }
 
@@ -43,7 +59,7 @@ export default function RedefinirSenha() {
     }
   };
 
-  const inputStyle = { width: '100%', padding: '12px 14px 12px 40px', border: '1px solid #cbd5e1', borderRadius: '6px', color: '#334155', boxSizing: 'border-box', outline: 'none', fontSize: '14px' };
+  const inputStyle = { width: '100%', padding: '12px 40px 12px 40px', border: '1px solid #cbd5e1', borderRadius: '6px', color: '#334155', boxSizing: 'border-box', outline: 'none', fontSize: '14px' };
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', minHeight: '100vh', backgroundColor: '#f8fafc', fontFamily: 'sans-serif' }}>
@@ -75,29 +91,55 @@ export default function RedefinirSenha() {
               <label style={{ display: 'block', fontSize: '13px', fontWeight: '600', color: '#1e293b', marginBottom: '6px' }}>Senha</label>
               <Lock size={18} color="#94a3b8" style={{ position: 'absolute', left: '14px', top: '34px' }} />
               <input
-                type="password"
+                type={mostrarSenha ? 'text' : 'password'}
                 value={senha}
                 onChange={(e) => setSenha(e.target.value)}
                 required
                 placeholder="Informe sua nova senha"
                 style={inputStyle}
               />
+              <button
+                type="button"
+                onClick={() => setMostrarSenha(!mostrarSenha)}
+                style={{ position: 'absolute', right: '12px', top: '33px', background: 'none', border: 'none', cursor: 'pointer', color: '#94a3b8', padding: 0 }}
+              >
+                {mostrarSenha ? <EyeOff size={18} /> : <Eye size={18} />}
+              </button>
             </div>
 
-            <div style={{ marginBottom: '24px', position: 'relative' }}>
+            <div style={{ marginBottom: '16px', position: 'relative' }}>
               <label style={{ display: 'block', fontSize: '13px', fontWeight: '600', color: '#1e293b', marginBottom: '6px' }}>Repetir senha</label>
               <Lock size={18} color="#94a3b8" style={{ position: 'absolute', left: '14px', top: '34px' }} />
               <input
-                type="password"
+                type={mostrarRepetir ? 'text' : 'password'}
                 value={repetirSenha}
                 onChange={(e) => setRepetirSenha(e.target.value)}
                 required
                 placeholder="Repita sua nova senha"
                 style={inputStyle}
               />
+              <button
+                type="button"
+                onClick={() => setMostrarRepetir(!mostrarRepetir)}
+                style={{ position: 'absolute', right: '12px', top: '33px', background: 'none', border: 'none', cursor: 'pointer', color: '#94a3b8', padding: 0 }}
+              >
+                {mostrarRepetir ? <EyeOff size={18} /> : <Eye size={18} />}
+              </button>
             </div>
 
-            <button type="submit" disabled={carregando} style={{ width: '100%', padding: '12px', backgroundColor: '#2563eb', color: '#fff', border: 'none', borderRadius: '6px', fontSize: '14px', fontWeight: '600', cursor: 'pointer' }}>
+            <div style={{ backgroundColor: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '6px', padding: '12px 14px', marginBottom: '24px' }}>
+              <p style={{ margin: '0 0 8px 0', fontSize: '12px', fontWeight: '600', color: '#475569' }}>Requisitos da senha:</p>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                {requisitosSenha.map((req, index) => (
+                  <div key={index} style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', color: req.valido ? '#16a34a' : '#64748b' }}>
+                    {req.valido ? <Check size={14} /> : <X size={14} color="#94a3b8" />}
+                    <span>{req.texto}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <button type="submit" disabled={carregando} style={{ width: '100%', padding: '12px', backgroundColor: '#2563eb', color: '#fff', border: 'none', borderRadius: '6px', fontSize: '14px', fontWeight: '600', cursor: carregando ? 'not-allowed' : 'pointer' }}>
               {carregando ? 'Salvando...' : 'Salvar nova senha'}
             </button>
           </form>
