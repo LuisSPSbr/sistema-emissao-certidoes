@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../services/api';
-import { Eye, EyeOff, ArrowLeft } from 'lucide-react';
+import { Eye, EyeOff, ArrowLeft, Check, X } from 'lucide-react';
 import BrasaoPrefeitura from '../components/BrasaoPrefeitura';
 import { useNotificacao } from '../contexts/NotificacaoContext';
 
@@ -19,23 +19,88 @@ export default function SolicitarCadastro() {
     endereco: '',
     cargo: '',
     login: '',
-    perfil: 'padrao',
     senha: '',
     confirmarSenha: ''
   });
 
   const [mostrarSenha, setMostrarSenha] = useState(false);
   const [mostrarConfirmar, setMostrarConfirmar] = useState(false);
+  const [cpfInvalido, setCpfInvalido] = useState(false);
   const [erro, setErro] = useState('');
   const [carregando, setCarregando] = useState(false);
 
+  const mascaraCPF = (valor) =>
+    valor
+      .replace(/\D/g, '')
+      .replace(/(\d{3})(\d)/, '$1.$2')
+      .replace(/(\d{3})(\d)/, '$1.$2')
+      .replace(/(\d{3})(\d{1,2})/, '$1-$2')
+      .replace(/(-\d{2})\d+?$/, '$1');
+
+  const mascaraTelefone = (valor) => {
+    const v = valor.replace(/\D/g, '');
+    if (v.length <= 10) {
+      return v.replace(/^(\d{2})(\d)/g, '($1) $2').replace(/(\d{4})(\d{1,4})$/, '$1-$2').substring(0, 14);
+    }
+    return v.replace(/^(\d{2})(\d)/g, '($1) $2').replace(/(\d{5})(\d{1,4})$/, '$1-$2').substring(0, 15);
+  };
+
+  const validarCPF = (cpf) => {
+    const limpo = cpf.replace(/\D/g, '');
+    if (limpo.length !== 11 || /^(\d)\1{10}$/.test(limpo)) return false;
+    let soma = 0;
+    let resto;
+    for (let i = 1; i <= 9; i++) soma += parseInt(limpo.substring(i - 1, i), 10) * (11 - i);
+    resto = (soma * 10) % 11;
+    if (resto === 10 || resto === 11) resto = 0;
+    if (resto !== parseInt(limpo.substring(9, 10), 10)) return false;
+    soma = 0;
+    for (let i = 1; i <= 10; i++) soma += parseInt(limpo.substring(i - 1, i), 10) * (12 - i);
+    resto = (soma * 10) % 11;
+    if (resto === 10 || resto === 11) resto = 0;
+    return resto === parseInt(limpo.substring(10, 11), 10);
+  };
+
+  const requisitosSenha = [
+    { texto: 'Mínimo de 8 caracteres', valido: form.senha.length >= 8 },
+    { texto: 'Pelo menos uma letra maiúscula', valido: /[A-Z]/.test(form.senha) },
+    { texto: 'Pelo menos uma letra minúscula', valido: /[a-z]/.test(form.senha) },
+    { texto: 'Pelo menos um número', valido: /\d/.test(form.senha) }
+  ];
+
+  const senhaValida = requisitosSenha.every((req) => req.valido);
+
   const handleChange = (e) => {
-    setForm({ ...form, [e.target.name]: e.target.value });
+    const { name, value } = e.target;
+    let valorFinal = value;
+
+    if (name === 'cpf') {
+      valorFinal = mascaraCPF(value);
+      if (valorFinal.length === 14) setCpfInvalido(!validarCPF(valorFinal));
+      else setCpfInvalido(false);
+    }
+
+    if (name === 'telefone') {
+      valorFinal = mascaraTelefone(value);
+    }
+
+    setForm({ ...form, [name]: valorFinal });
   };
 
   const handleSalvar = async (e) => {
     e.preventDefault();
     setErro('');
+
+    if (!validarCPF(form.cpf)) {
+      setCpfInvalido(true);
+      setErro('O CPF informado não é válido.');
+      return;
+    }
+
+    if (!senhaValida) {
+      setErro('A senha não atende a todos os requisitos mínimos de segurança.');
+      return;
+    }
 
     if (form.senha !== form.confirmarSenha) {
       setErro('As senhas não coincidem.');
@@ -145,7 +210,20 @@ export default function SolicitarCadastro() {
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
               <div>
                 <label style={labelStyle}>CPF</label>
-                <input type="text" name="cpf" value={form.cpf} onChange={handleChange} required placeholder="000.000.000-00" style={inputStyle} />
+                <input
+                  type="text"
+                  name="cpf"
+                  value={form.cpf}
+                  onChange={handleChange}
+                  required
+                  placeholder="000.000.000-00"
+                  style={{ ...inputStyle, borderColor: cpfInvalido ? '#ef4444' : '#cbd5e1' }}
+                />
+                {cpfInvalido && (
+                  <span style={{ fontSize: '12px', color: '#ef4444', marginTop: '4px', display: 'block' }}>
+                    CPF inválido.
+                  </span>
+                )}
               </div>
               <div>
                 <label style={labelStyle}>Telefone</label>
@@ -180,18 +258,9 @@ export default function SolicitarCadastro() {
               <input type="text" name="endereco" value={form.endereco} onChange={handleChange} placeholder="Rua, Número, Complemento, Bairro, Cidade - UF" style={inputStyle} />
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
-              <div>
-                <label style={labelStyle}>Nome de Usuário (Login)</label>
-                <input type="text" name="login" value={form.login} onChange={handleChange} required placeholder="Ex: joao.silva" style={inputStyle} />
-              </div>
-              <div>
-                <label style={labelStyle}>Perfil de Acesso</label>
-                <select name="perfil" value={form.perfil} onChange={handleChange} style={inputStyle}>
-                  <option value="padrao">Padrão</option>
-                  <option value="admin">Administrador</option>
-                </select>
-              </div>
+            <div>
+              <label style={labelStyle}>Nome de Usuário (Login)</label>
+              <input type="text" name="login" value={form.login} onChange={handleChange} required placeholder="Ex: joao.silva" style={inputStyle} />
             </div>
 
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
@@ -212,6 +281,18 @@ export default function SolicitarCadastro() {
                     {mostrarConfirmar ? <EyeOff size={18} /> : <Eye size={18} />}
                   </button>
                 </div>
+              </div>
+            </div>
+
+            <div style={{ backgroundColor: '#f8fafc', border: '1px solid #e2e8f0', borderRadius: '6px', padding: '12px 16px' }}>
+              <p style={{ margin: '0 0 8px 0', fontSize: '12px', fontWeight: '600', color: '#475569' }}>Requisitos da senha:</p>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px' }}>
+                {requisitosSenha.map((req, index) => (
+                  <div key={index} style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', color: req.valido ? '#16a34a' : '#64748b' }}>
+                    {req.valido ? <Check size={14} /> : <X size={14} color="#94a3b8" />}
+                    <span>{req.texto}</span>
+                  </div>
+                ))}
               </div>
             </div>
 

@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import api from '../services/api';
-import { X, Save } from 'lucide-react';
+import { X, Save, Check } from 'lucide-react';
 
 export default function CadastroUsuario() {
   const navigate = useNavigate();
@@ -13,7 +13,7 @@ export default function CadastroUsuario() {
     cargo: '', setor: '', login: '', perfil: 'PADRAO',
     endereco: '', senha: '', confirmarSenha: ''
   });
-  
+
   const [mensagem, setMensagem] = useState('');
   const [erro, setErro] = useState('');
   const [cpfInvalido, setCpfInvalido] = useState(false);
@@ -57,16 +57,25 @@ export default function CadastroUsuario() {
     const limpo = cpf.replace(/\D/g, '');
     if (limpo.length !== 11 || /^(\d)\1{10}$/.test(limpo)) return false;
     let soma = 0, resto;
-    for (let i = 1; i <= 9; i++) soma += parseInt(limpo.substring(i-1, i)) * (11 - i);
+    for (let i = 1; i <= 9; i++) soma += parseInt(limpo.substring(i - 1, i), 10) * (11 - i);
     resto = (soma * 10) % 11;
     if (resto === 10 || resto === 11) resto = 0;
-    if (resto !== parseInt(limpo.substring(9, 10))) return false;
+    if (resto !== parseInt(limpo.substring(9, 10), 10)) return false;
     soma = 0;
-    for (let i = 1; i <= 10; i++) soma += parseInt(limpo.substring(i-1, i)) * (12 - i);
+    for (let i = 1; i <= 10; i++) soma += parseInt(limpo.substring(i - 1, i), 10) * (12 - i);
     resto = (soma * 10) % 11;
     if (resto === 10 || resto === 11) resto = 0;
-    return resto === parseInt(limpo.substring(10, 11));
+    return resto === parseInt(limpo.substring(10, 11), 10);
   };
+
+  const requisitosSenha = [
+    { texto: 'Mínimo de 8 caracteres', valido: formData.senha.length >= 8 },
+    { texto: 'Pelo menos uma letra maiúscula', valido: /[A-Z]/.test(formData.senha) },
+    { texto: 'Pelo menos uma letra minúscula', valido: /[a-z]/.test(formData.senha) },
+    { texto: 'Pelo menos um número', valido: /\d/.test(formData.senha) }
+  ];
+
+  const senhaValida = requisitosSenha.every((req) => req.valido);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -82,13 +91,18 @@ export default function CadastroUsuario() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setMensagem(''); setErro('');
+    setMensagem('');
+    setErro('');
 
     if (!validarCPF(formData.cpf)) {
       setCpfInvalido(true);
       return setErro('CPF inválido.');
     }
-    
+
+    if ((!isEdicao || formData.senha) && !senhaValida) {
+      return setErro('A senha deve ter no mínimo 8 caracteres, contendo letra maiúscula, letra minúscula e número.');
+    }
+
     if ((!isEdicao || formData.senha) && formData.senha !== formData.confirmarSenha) {
       return setErro('As senhas não coincidem.');
     }
@@ -109,7 +123,7 @@ export default function CadastroUsuario() {
 
   const cardStyle = { backgroundColor: '#fff', padding: '32px', borderRadius: '8px', border: '1px solid #e2e8f0', width: '100%', boxSizing: 'border-box' };
   const labelStyle = { fontSize: '13px', fontWeight: '600', color: '#1e293b', marginBottom: '6px', display: 'block' };
-  const inputStyle = { width: '100%', padding: '12px 14px', border: '1px solid #cbd5e1', borderRadius: '6px', fontSize: '14px', outline: 'none' };
+  const inputStyle = { width: '100%', padding: '12px 14px', border: '1px solid #cbd5e1', borderRadius: '6px', fontSize: '14px', outline: 'none', boxSizing: 'border-box' };
   const btnStyle = { display: 'flex', alignItems: 'center', gap: '8px', padding: '10px 20px', borderRadius: '6px', cursor: 'pointer', fontWeight: '600', fontSize: '13px' };
 
   return (
@@ -118,7 +132,7 @@ export default function CadastroUsuario() {
         {isEdicao ? 'Editar Usuário' : 'Cadastrar Novo Usuário'}
       </h2>
       <hr style={{ border: 'none', borderTop: '1px solid #f1f5f9', margin: '16px 0 24px 0' }} />
-      
+
       <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column' }}>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '24px', marginBottom: '20px' }}>
           <div>
@@ -128,6 +142,11 @@ export default function CadastroUsuario() {
           <div>
             <label style={labelStyle}>CPF</label>
             <input type="text" name="cpf" value={formData.cpf} onChange={handleChange} required style={{ ...inputStyle, borderColor: cpfInvalido ? '#ef4444' : '#cbd5e1' }} />
+            {cpfInvalido && (
+              <span style={{ fontSize: '12px', color: '#ef4444', marginTop: '4px', display: 'block' }}>
+                CPF inválido.
+              </span>
+            )}
           </div>
         </div>
 
@@ -176,15 +195,31 @@ export default function CadastroUsuario() {
           <input type="text" name="endereco" value={formData.endereco} onChange={handleChange} style={inputStyle} />
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '24px', marginBottom: '32px', backgroundColor: '#f8fafc', padding: '16px', borderRadius: '8px', border: '1px solid #f1f5f9' }}>
-          <div>
-            <label style={labelStyle}>Senha {isEdicao && '(Deixe em branco para manter)'}</label>
-            <input type="password" name="senha" value={formData.senha} onChange={handleChange} required={!isEdicao} style={inputStyle} />
+        <div style={{ marginBottom: '32px', backgroundColor: '#f8fafc', padding: '16px', borderRadius: '8px', border: '1px solid #f1f5f9' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '24px' }}>
+            <div>
+              <label style={labelStyle}>Senha {isEdicao && '(Deixe em branco para manter)'}</label>
+              <input type="password" name="senha" value={formData.senha} onChange={handleChange} required={!isEdicao} style={inputStyle} />
+            </div>
+            <div>
+              <label style={labelStyle}>Repetir Senha</label>
+              <input type="password" name="confirmarSenha" value={formData.confirmarSenha} onChange={handleChange} required={!isEdicao || !!formData.senha} style={inputStyle} />
+            </div>
           </div>
-          <div>
-            <label style={labelStyle}>Repetir Senha</label>
-            <input type="password" name="confirmarSenha" value={formData.confirmarSenha} onChange={handleChange} required={!isEdicao && !!formData.senha} style={inputStyle} />
-          </div>
+
+          {(!isEdicao || formData.senha.length > 0) && (
+            <div style={{ marginTop: '12px', paddingTop: '12px', borderTop: '1px solid #e2e8f0' }}>
+              <p style={{ margin: '0 0 8px 0', fontSize: '12px', fontWeight: '600', color: '#475569' }}>Requisitos da senha:</p>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px' }}>
+                {requisitosSenha.map((req, index) => (
+                  <div key={index} style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', color: req.valido ? '#16a34a' : '#64748b' }}>
+                    {req.valido ? <Check size={14} /> : <X size={14} color="#94a3b8" />}
+                    <span>{req.texto}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
 
         <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '16px' }}>
